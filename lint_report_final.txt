@@ -1,0 +1,12 @@
+
+C:\Users\Dhaanu\Downloads\opt\adminApp\utilities\src\app\QuizCreation\CourseList\page.js
+  82:6  warning  React Hook useEffect has a missing dependency: 'router'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Dhaanu\Downloads\opt\adminApp\utilities\src\app\QuizCreation\CreateCourse\page.js
+  47:6  warning  React Hook useEffect has a missing dependency: 'router'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Dhaanu\Downloads\opt\adminApp\utilities\src\app\Sessions\ClientWrapper.js
+  24:6  warning  React Hook useEffect has missing dependencies: 'resetTimeout' and 'shouldExclude'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 3 problems (0 errors, 3 warnings)
+

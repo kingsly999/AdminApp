@@ -1,0 +1,18 @@
+{
+  "/AiworkshopReport/page": "app/AiworkshopReport/page.js",
+  "/CertificateGeneration/page": "app/CertificateGeneration/page.js",
+  "/CertificateVerification/page": "app/CertificateVerification/page.js",
+  "/FeedbackForm/page": "app/FeedbackForm/page.js",
+  "/Home/page": "app/Home/page.js",
+  "/QuizCreation/BatchCreation/page": "app/QuizCreation/BatchCreation/page.js",
+  "/QuizCreation/CourseList/page": "app/QuizCreation/CourseList/page.js",
+  "/QuizCreation/CreateCourse/page": "app/QuizCreation/CreateCourse/page.js",
+  "/QuizCreation/page": "app/QuizCreation/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/abc/[id]/page": "app/abc/[id]/page.js",
+  "/aiworkshop/page": "app/aiworkshop/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/feedback/[id]/page": "app/feedback/[id]/page.js",
+  "/page": "app/page.js"
+}

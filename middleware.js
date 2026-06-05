@@ -15,6 +15,6 @@ export function middleware(request) {
 export const config = {
   matcher: [
     // Apply to all routes except API routes, static files, and the root path
-    '/((?!api|_next/static|_next/image|favicon.ico|aiworkshop).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|aiworkshop|feedback).*)',
   ],
 }

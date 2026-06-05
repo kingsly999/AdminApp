@@ -1,0 +1,160 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "/utilities",
+  "redirects": [
+    {
+      "source": "/utilities/",
+      "destination": "/utilities",
+      "basePath": false,
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^/utilities/$"
+    },
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    },
+    {
+      "source": "/utilities/((?!api|_next|favicon.ico|CertificateGeneration|aiworkshop|Home|FeedbackForm|CertificateVerification|QuizCreation|feedback|$).*)",
+      "destination": "/utilities",
+      "statusCode": 307,
+      "regex": "^(?!/utilities/_next)/utilities(?:/((?!api|_next|favicon.ico|CertificateGeneration|aiworkshop|Home|FeedbackForm|CertificateVerification|QuizCreation|feedback|$).*))(?:/)?$"
+    }
+  ],
+  "headers": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/abc/[id]",
+      "regex": "^/abc/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/abc/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/feedback/[id]",
+      "regex": "^/feedback/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/feedback/(?<nxtPid>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/aiworkshop",
+      "regex": "^/aiworkshop(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/aiworkshop(?:/)?$"
+    },
+    {
+      "page": "/AiworkshopReport",
+      "regex": "^/AiworkshopReport(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/AiworkshopReport(?:/)?$"
+    },
+    {
+      "page": "/CertificateGeneration",
+      "regex": "^/CertificateGeneration(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/CertificateGeneration(?:/)?$"
+    },
+    {
+      "page": "/CertificateVerification",
+      "regex": "^/CertificateVerification(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/CertificateVerification(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/FeedbackForm",
+      "regex": "^/FeedbackForm(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/FeedbackForm(?:/)?$"
+    },
+    {
+      "page": "/Home",
+      "regex": "^/Home(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/Home(?:/)?$"
+    },
+    {
+      "page": "/QuizCreation",
+      "regex": "^/QuizCreation(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/QuizCreation(?:/)?$"
+    },
+    {
+      "page": "/QuizCreation/BatchCreation",
+      "regex": "^/QuizCreation/BatchCreation(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/QuizCreation/BatchCreation(?:/)?$"
+    },
+    {
+      "page": "/QuizCreation/CourseList",
+      "regex": "^/QuizCreation/CourseList(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/QuizCreation/CourseList(?:/)?$"
+    },
+    {
+      "page": "/QuizCreation/CreateCourse",
+      "regex": "^/QuizCreation/CreateCourse(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/QuizCreation/CreateCourse(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/FeedbackForm/layout,_N_T_/FeedbackForm/page,_N_T_/FeedbackForm"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/FeedbackForm/__PAGE__",
+    "/FeedbackForm",
+    "/_index",
+    "/_head"
+  ]
+}

@@ -3,26 +3,40 @@ import React, { useState } from 'react';
 import { Download, AlertCircle, CheckCircle, Star } from 'lucide-react';
 import Image from 'next/image';
 import algo4hi from "../../../public/algo4hi.png";
+
 const CertificateForm = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone_number: '',
     session_rating: 5,
-    session_feedback: ''
-  });  
+    session_feedback: '',
+    college_name: '',
+    department_year: '',
+    content_rating: 5,
+    speakers_rating: 5,
+    webinar_duration_rating: '',
+    liked_most_about_webinar: '',
+    future_webinar_improvements: '',
+    preferred_future_topics: '',
+    willingness_to_subscribe_newsletter: ''
+  });
+
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState(''); 
+  const [messageType, setMessageType] = useState('');
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'session_rating' ? parseInt(value) : value
+      [name]: ['session_rating', 'content_rating', 'speakers_rating'].includes(name)
+        ? parseInt(value) : value
     }));
   };
+
   const handlePhoneChange = (e) => {
-    const value = e.target.value.replace(/\D/g, ''); // Remove non-digits
+    const value = e.target.value.replace(/\D/g, '');
     if (value.length <= 10) {
       setFormData(prev => ({
         ...prev,
@@ -30,12 +44,14 @@ const CertificateForm = () => {
       }));
     }
   };
-  const handleStarRating = (rating) => {
+
+  const handleStarRating = (rating, fieldName) => {
     setFormData(prev => ({
       ...prev,
-      session_rating: rating
+      [fieldName]: rating
     }));
   };
+
   const downloadPDF = (blob, filename) => {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -47,27 +63,42 @@ const CertificateForm = () => {
     window.URL.revokeObjectURL(url);
     document.body.removeChild(a);
   };
+
   const clearForm = () => {
     setFormData({
       name: '',
       email: '',
       phone_number: '',
       session_rating: 5,
-      session_feedback: ''
+      session_feedback: '',
+      college_name: '',
+      department_year: '',
+      content_rating: 5,
+      speakers_rating: 5,
+      webinar_duration_rating: '',
+      liked_most_about_webinar: '',
+      future_webinar_improvements: '',
+      preferred_future_topics: '',
+      willingness_to_subscribe_newsletter: ''
     });
   };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setMessage('');
     setMessageType('');
-    // Validate required fields - Fixed the feedback validation
-    if (!formData.name || !formData.email || !formData.phone_number || !formData.session_feedback.trim()) {
+
+    // Validate required fields
+    if (!formData.name || !formData.email || !formData.phone_number || !formData.session_feedback.trim() || !formData.willingness_to_subscribe_newsletter) {
       setMessage('Please fill in all required fields.');
       setMessageType('error');
       setIsLoading(false);
       return;
     }
+
+    
+
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
@@ -76,44 +107,54 @@ const CertificateForm = () => {
       setIsLoading(false);
       return;
     }
-    // Validate phone number (basic validation)
+
+    // Validate phone number
     if (formData.phone_number.length < 10) {
       setMessage('Please enter a valid phone number.');
       setMessageType('error');
       setIsLoading(false);
       return;
-    }    
+    }
+
     try {
-      // Prepare payload
       const payload = {
         name: formData.name,
         email: formData.email,
         phone_number: formData.phone_number,
         session_rating: formData.session_rating,
-        session_feedback: formData.session_feedback
+        session_feedback: formData.session_feedback,
+        college_name: formData.college_name,
+        department_year: formData.department_year,
+        content_rating: formData.content_rating,
+        speakers_rating: formData.speakers_rating,
+        webinar_duration_rating: formData.webinar_duration_rating,
+        liked_most_about_webinar: formData.liked_most_about_webinar,
+        future_webinar_improvements: formData.future_webinar_improvements,
+        preferred_future_topics: formData.preferred_future_topics,
+        willingness_to_subscribe_newsletter: formData.willingness_to_subscribe_newsletter
       };
-      const response = await fetch('https://stu.globalknowledgetech.com:1100/certificateDetails/generateCert', {
+
+      const response = await fetch('https://project.globalknowledgetech.com:1100/certificateDetails/generateCert', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
       });
+
       if (response.ok) {
-        const contentType = response.headers.get('content-type');        
+        const contentType = response.headers.get('content-type');
         if (contentType && contentType.includes('application/pdf')) {
-          // Handle PDF response
           const blob = await response.blob();
           downloadPDF(blob, `${formData.name}_certificate.pdf`);
           clearForm();
           setMessage('Certificate generated and downloaded successfully!');
           setMessageType('success');
           setTimeout(() => {
-    setMessage('');
-    setMessageType('');
-  }, 5000);
+            setMessage('');
+            setMessageType('');
+          }, 5000);
         } else {
-          // Handle JSON response (limit exceeded)
           const data = await response.json();
           if (data.success && data.message === "Already generated the certificate twice.") {
             setMessage('Certificate generation limit exceeded for this email address.');
@@ -135,622 +176,357 @@ const CertificateForm = () => {
       setIsLoading(false);
     }
   };
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-5 px-4">
-      <div className="max-w-2xl mx-auto">
-        {/* Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-4 md:p-4">
-          {/* Logo and Header */}
-         <div className="text-center mb-3">
-  <div className="mb-2 flex justify-center">
-    <Image src={algo4hi} className='w-24' alt='Algo4Hi' />
-    <div className="hidden bg-indigo-600 text-white rounded-lg px-4 py-2 text-lg font-bold">
-      LOGO
+
+  const StarRating = ({ rating, onRatingChange, fieldName, label, required = false }) => (
+    <div className="mb-6">
+      <label className="block text-sm font-medium text-black mb-2">
+        {label} {required && <span className="text-red-600">*</span>}
+      </label>
+      <div className="flex items-center space-x-1">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type="button"
+            onClick={() => onRatingChange(star, fieldName)}
+            className={`p-1 rounded transition-colors cursor-pointer ${star <= rating
+                ? 'text-yellow-400 hover:text-yellow-500'
+                : 'text-gray-300 hover:text-gray-400'
+              }`}
+          >
+            <Star
+              className="h-5 w-5"
+              fill={star <= rating ? 'currentColor' : 'none'}
+            />
+          </button>
+        ))}
+        <span className="ml-3 text-sm text-gray-600">
+          {rating} / 5
+        </span>
+      </div>
     </div>
-  </div>
-  <p className='text-black text-2xl font-bold'>AI Workshop</p>
-  <p className="text-xs text-black font-medium">
-    Claim Your Certificate of Participation
-  </p>
-</div>
-          <div className="space-y-4">
-            {/* Name Field */}
-            <div>
-              <label htmlFor="name" className="block text-xs font-medium text-black/50 mb-1">
-                Full Name <span className='text-[#FF0000]'>*</span>
-              </label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                className="text-[#000000] w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors bg-gray-50 text-xs"
-                placeholder="Enter your full name"
-                required
-              />
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-8 px-4">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+          {/* Header */}
+          <div className="bg-blue-700 text-white p-6 rounded-t-lg flex items-center">
+            <div className="bg-white rounded-full p-2 flex-shrink-0">
+              <Image src={algo4hi} className="w-18 h-18 object-contain" alt="Algo4Hi" />
             </div>
-            {/* Email Field */}
-            <div>
-              <label htmlFor="email" className="block text-xs font-medium text-black/50 mb-1">
-                Email Address <span className='text-[#FF0000]'>*</span>
-              </label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                className="text-[#000000] w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors bg-gray-50 text-xs"
-                placeholder="Enter your email address"
-                required
-              />
+            <div className="flex-1 flex flex-col items-center">
+              <h1 className="text-3xl font-serif  italic text-center mb-2">AI Workshop</h1>
+              <p className="text-center font-sans italic text-blue-100">
+                Claim Your Certificate of Participation
+              </p>
             </div>
-            {/* Phone Number Field */}
+          </div>
+
+
+          <div className="p-6 space-y-6">
+            {/* Personal Information Section */}
             <div>
-              <label htmlFor="phone_number" className="block text-xs font-medium text-black/50 mb-1">
-                Phone Number <span className='text-[#FF0000]'>*</span>
-              </label>
-              <input
-                type="tel"
-                id="phone_number"
-                name="phone_number"
-                value={formData.phone_number}
-                onChange={handlePhoneChange}
-                className="text-[#000000] w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors bg-gray-50 text-xs"
-                placeholder="Enter your phone number"
-                maxLength="10"
-                pattern="[0-9]*"
-                inputMode="numeric"
-                required
-              />
-            </div>
-            {/* Session Rating Field - Star Rating */}
-            <div>
-              <label className="block text-xs font-medium text-black/50 mb-2">
-                Session Rating <span className='text-[#FF0000]'>*</span>
-              </label>
-              <div className="flex items-center space-x-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => handleStarRating(star)}
-                    className={`p-1 rounded transition-colors cursor-pointer ${
-                      star <= formData.session_rating
-                        ? 'text-[#FFD700] hover:text-yellow-500'
-                        : 'text-gray-300 hover:text-gray-400'
-                    }`}
-                  >
-                    <Star
-                      className="h-5 w-5"
-                      fill={star <= formData.session_rating ? 'currentColor' : 'none'}
+              <h2 className="text-lg font-medium text-black mb-4 pb-2 border-b border-gray-200">
+                Personal Information
+              </h2>
+
+              <div className="space-y-6">
+                <div>
+                  <label htmlFor="name" className="block text-sm font-medium text-black mb-2">
+                    Full Name <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 text-sm text-black border-0 border-b-2 border-gray-200 bg-transparent focus:border-[#0056D2] focus:outline-none transition-colors"
+                    placeholder="Enter your full name"
+                    required
+                  />
+                </div>
+
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-black mb-2">
+                      Email Address <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 text-sm text-black border-0 border-b-2 border-gray-200 bg-transparent focus:border-[#0056D2] focus:outline-none transition-colors"
+                      placeholder="Enter your email address"
+                      required
                     />
-                  </button>
-                ))}
-                <span className="ml-2 text-xs text-black/30">
-                  ({formData.session_rating}/5)
-                </span>
+                  </div>
+
+                  <div>
+                    <label htmlFor="phone_number" className="block text-sm font-medium text-black mb-2">
+                      Phone Number <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      id="phone_number"
+                      name="phone_number"
+                      value={formData.phone_number}
+                      onChange={handlePhoneChange}
+                      className="w-full px-3 py-2 text-sm text-black border-0 border-b-2 border-gray-200 bg-transparent focus:border-[#0056D2] focus:outline-none transition-colors"
+                      placeholder="Enter your phone number"
+                      maxLength="10"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="college_name" className="block text-sm font-medium text-black mb-2">
+                      College Name
+                    </label>
+                    <input
+                      type="text"
+                      id="college_name"
+                      name="college_name"
+                      value={formData.college_name}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 text-sm text-black border-0 border-b-2 border-gray-200 bg-transparent focus:border-[#0056D2] focus:outline-none transition-colors"
+                      placeholder="Enter your college name"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="department_year" className="block text-sm font-medium text-black mb-2">
+                      Department - Year
+                    </label>
+                    <input
+                      type="text"
+                      id="department_year"
+                      name="department_year"
+                      value={formData.department_year}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 text-sm text-black border-0 border-b-2 border-gray-200 bg-transparent focus:border-[#0056D2] focus:outline-none transition-colors"
+                      placeholder="e.g., BCA 1st Year"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-            {/* Session Feedback Field - Now Mandatory */}
+
+            {/* Webinar Evaluation Section */}
             <div>
-              <label htmlFor="session_feedback" className="block text-xs font-medium text-black/50 mb-1">
-                Session Feedback <span className='text-[#FF0000]'>*</span>
-              </label>
-              <textarea
-                id="session_feedback"
-                name="session_feedback"
-                value={formData.session_feedback}
-                onChange={handleInputChange}
-                rows={3}
-                required
-                className="text-[#000000] w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors bg-gray-50 resize-none text-xs"
-                placeholder="Share your feedback about the session (required)"
-              />
+              <h2 className="text-lg font-medium text-black mb-4 pb-2 border-b border-gray-200">
+                Webinar Evaluation
+              </h2>
+
+              <div className="space-y-6">
+                <StarRating
+                  rating={formData.session_rating}
+                  onRatingChange={handleStarRating}
+                  fieldName="session_rating"
+                  label="How would you rate the overall quality of the webinar?"
+                />
+
+                <StarRating
+                  rating={formData.content_rating}
+                  onRatingChange={handleStarRating}
+                  fieldName="content_rating"
+                  label="How would you rate the content?"
+                />
+
+                <StarRating
+                  rating={formData.speakers_rating}
+                  onRatingChange={handleStarRating}
+                  fieldName="speakers_rating"
+                  label="How would you rate the speaker's knowledge of the subject?"
+                />
+
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-black mb-3">
+                    How would you rate the duration of the webinar?
+                  </label>
+                  <div className="space-y-2">
+                    {['Too much time', 'Too short', 'Just right', 'Too long', 'Not enough time'].map((option) => (
+                      <label key={option} className="flex items-center space-x-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="webinar_duration_rating"
+                          value={option}
+                          checked={formData.webinar_duration_rating === option}
+                          onChange={handleInputChange}
+                          className="w-4 h-4 text-[#0056D2] border-gray-300 focus:ring-[#0056D2] focus:ring-2"
+                        />
+                        <span className="text-sm text-black">{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
+
+            {/* Feedback Section */}
+            <div>
+              <h2 className="text-lg font-medium text-black mb-4 pb-2 border-b border-gray-200">
+                Feedback
+              </h2>
+
+              <div className="space-y-6">
+                <div>
+                  <label htmlFor="session_feedback" className="block text-sm font-medium text-black mb-2">
+                    Session Feedback <span className="text-red-600">*</span>
+                  </label>
+                  <textarea
+                    id="session_feedback"
+                    name="session_feedback"
+                    value={formData.session_feedback}
+                    onChange={handleInputChange}
+                    rows={4}
+                    required
+                    className="w-full px-3 py-2 text-sm text-black border border-gray-300 rounded-md focus:ring-2 focus:ring-[#0056D2] focus:border-[#0056D2] transition-colors resize-none"
+                    placeholder="Share your feedback about the session"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="liked_most_about_webinar" className="block text-sm font-medium text-black mb-2">
+                    What did you like the most about the webinar?
+                  </label>
+                  <textarea
+                    id="liked_most_about_webinar"
+                    name="liked_most_about_webinar"
+                    value={formData.liked_most_about_webinar}
+                    onChange={handleInputChange}
+                    rows={3}
+                    className="w-full px-3 py-2 text-sm text-black border border-gray-300 rounded-md focus:ring-2 focus:ring-[#0056D2] focus:border-[#0056D2] transition-colors resize-none"
+                    placeholder="Tell us what you enjoyed most..."
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="future_webinar_improvements" className="block text-sm font-medium text-black mb-2">
+                    What could be improved for future webinars?
+                  </label>
+                  <textarea
+                    id="future_webinar_improvements"
+                    name="future_webinar_improvements"
+                    value={formData.future_webinar_improvements}
+                    onChange={handleInputChange}
+                    rows={3}
+                    className="w-full px-3 py-2 text-sm text-black border border-gray-300 rounded-md focus:ring-2 focus:ring-[#0056D2] focus:border-[#0056D2] transition-colors resize-none"
+                    placeholder="Share your suggestions for improvement..."
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="preferred_future_topics" className="block text-sm font-medium text-black mb-2">
+                    Topics you would like to see in future sessions
+                  </label>
+                  <textarea
+                    id="preferred_future_topics"
+                    name="preferred_future_topics"
+                    value={formData.preferred_future_topics}
+                    onChange={handleInputChange}
+                    rows={3}
+                    className="w-full px-3 py-2 text-sm text-black border border-gray-300 rounded-md focus:ring-2 focus:ring-[#0056D2] focus:border-[#0056D2] transition-colors resize-none"
+                    placeholder="Suggest topics for future webinars..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-black mb-3">
+                    Would you like to subscribe to our free newsletters? <span className="text-red-600">*</span>
+                  </label>
+                  <p className="text-sm text-gray-600 mb-3">
+                    Stay updated with the latest insights and updates from our specialized series:
+                  </p>
+                  <ul className="text-sm text-gray-700 mb-4 space-y-1 ml-4">
+                    <li className="list-disc">
+                      <strong>YoupowerQ AI</strong> – Explore the latest in artificial intelligence
+                    </li>
+                    <li className="list-disc">
+                      <strong>YoupowerQ QC</strong> – Dive into developments in quantum computing
+                    </li>
+                    <li className="list-disc">
+                      <strong>YoupowerQ ET</strong> – Stay informed on emerging technologies
+                    </li>
+                  </ul>
+                  <div className="flex gap-4">
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="willingness_to_subscribe_newsletter"
+                        value="Yes"
+                        checked={formData.willingness_to_subscribe_newsletter === 'Yes'}
+                        onChange={handleInputChange}
+                        className="w-4 h-4 text-[#0056D2] border-gray-300 focus:ring-2 focus:ring-[#0056D2]"
+                      />
+                      <span className="ml-2 text-sm text-black">Yes</span>
+                    </label>
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="willingness_to_subscribe_newsletter"
+                        value="No"
+                        checked={formData.willingness_to_subscribe_newsletter === 'No'}
+                        onChange={handleInputChange}
+                        className="w-4 h-4 text-[#0056D2] border-gray-300 focus:ring-2 focus:ring-[#0056D2]"
+                      />
+                      <span className="ml-2 text-sm text-black">No</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Message Display */}
             {message && (
-              <div className={` mt-1 p-3 rounded-lg flex items-center space-x-2 ${
-                messageType === 'success' ? 'bg-[#90EE90] text-black' :
-                messageType === 'error' ? 'bg-[#FFCCCB] text-[#6a]' :
-                'bg-blue-100 text-blue-800'
-              }`}>
-                {messageType === 'success' && <CheckCircle className="h-4 w-4 flex-shrink-0" />}
-                {messageType === 'error' && <AlertCircle className="h-4 w-4 flex-shrink-0" />}
-                {messageType === 'info' && <AlertCircle className="h-4 w-4 flex-shrink-0" />}
-                <span className="text-xs text-black/50">{message}</span>
+              <div className={`mx-6 p-4 rounded-md flex items-center space-x-3 ${messageType === 'success' ? 'bg-green-50 border border-green-200' :
+                  messageType === 'error' ? 'bg-red-50 border border-red-200' :
+                    'bg-blue-50 border border-blue-200'
+                }`}>
+                {messageType === 'success' && <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />}
+                {messageType === 'error' && <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />}
+                {messageType === 'info' && <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />}
+                <span className={`text-sm ${messageType === 'success' ? 'text-green-800' :
+                    messageType === 'error' ? 'text-red-800' :
+                      'text-blue-800'
+                  }`}>
+                  {message}
+                </span>
               </div>
             )}
+
             {/* Submit Button */}
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading}
-              className="cursor-pointer w-full bg-[#4b0082] hover:bg-[#6a1b9a] disabled:bg-indigo-400 text-white font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center space-x-2 mt-1"
-            >
-              {isLoading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  <span className="text-xs">Generating Certificate...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4" />
-                  <span className="text-xs">Generate Certificate</span>
-                </>
-              )}
-            </button>
+            <div className="p-6 bg-gray-50 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isLoading}
+                className="w-full cursor-pointer bg-[#0056D2] hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-3 px-6 rounded-md transition-colors flex items-center justify-center space-x-2 text-sm"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Generating Certificate...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" />
+                    <span>Generate Certificate</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 };
+
 export default CertificateForm;
-
-
-// "use client"
-// import React, { useState, useRef } from 'react';
-// import { Download, Upload, Plus, Trash2, Move, RotateCcw } from 'lucide-react';
-
-// const CertificateGenerator = () => {
-//   const [template, setTemplate] = useState({
-//     width: 800,
-//     height: 600,
-//     background: '#ffffff',
-//     elements: [
-//       { id: 1, type: 'title', text: 'Certificate of Achievement', x: 400, y: 100, fontSize: 32, color: '#000000', align: 'center' },
-//       { id: 2, type: 'text', text: 'This is to certify that', x: 400, y: 200, fontSize: 18, color: '#666666', align: 'center' },
-//       { id: 3, type: 'name', text: '[USER NAME]', x: 400, y: 250, fontSize: 24, color: '#000000', align: 'center' },
-//       { id: 4, type: 'text', text: 'has successfully completed', x: 400, y: 300, fontSize: 18, color: '#666666', align: 'center' },
-//       { id: 5, type: 'course', text: '[COURSE NAME]', x: 400, y: 350, fontSize: 20, color: '#000000', align: 'center' },
-//       { id: 6, type: 'date', text: 'Date: [START DATE] to [END DATE]', x: 400, y: 450, fontSize: 16, color: '#666666', align: 'center' },
-//     ]
-//   });
-
-//   const [formData, setFormData] = useState({
-//     userName: 'John Doe',
-//     courseName: 'Advanced Web Development',
-//     startDate: '2024-01-15',
-//     endDate: '2024-03-15',
-//     logoFile: null,
-//     qrText: 'Certificate ID: CERT-2024-001'
-//   });
-
-//   const [selectedElement, setSelectedElement] = useState(null);
-//   const [isDragging, setIsDragging] = useState(false);
-//   const [logoPreview, setLogoPreview] = useState(null);
-//   const canvasRef = useRef(null);
-//   const fileInputRef = useRef(null);
-
-//   const handleFileUpload = (event) => {
-//     const file = event.target.files[0];
-//     if (file && file.type.startsWith('image/')) {
-//       setFormData(prev => ({ ...prev, logoFile: file }));
-      
-//       const reader = new FileReader();
-//       reader.onload = (e) => {
-//         setLogoPreview(e.target.result);
-//         // Add logo element to template if not exists
-//         const hasLogo = template.elements.some(el => el.type === 'logo');
-//         if (!hasLogo) {
-//           setTemplate(prev => ({
-//             ...prev,
-//             elements: [...prev.elements, {
-//               id: Date.now(),
-//               type: 'logo',
-//               src: e.target.result,
-//               x: 100,
-//               y: 50,
-//               width: 80,
-//               height: 80
-//             }]
-//           }));
-//         }
-//       };
-//       reader.readAsDataURL(file);
-//     }
-//   };
-
-//   const addElement = (type) => {
-//     const newElement = {
-//       id: Date.now(),
-//       type,
-//       x: 100,
-//       y: 100,
-//       color: '#000000',
-//       fontSize: 16
-//     };
-
-//     switch(type) {
-//       case 'text':
-//         newElement.text = 'New Text';
-//         break;
-//       case 'qr':
-//         newElement.text = formData.qrText;
-//         newElement.size = 80;
-//         break;
-//       default:
-//         newElement.text = 'New Element';
-//     }
-
-//     setTemplate(prev => ({
-//       ...prev,
-//       elements: [...prev.elements, newElement]
-//     }));
-//   };
-
-//   const updateElement = (id, updates) => {
-//     setTemplate(prev => ({
-//       ...prev,
-//       elements: prev.elements.map(el => 
-//         el.id === id ? { ...el, ...updates } : el
-//       )
-//     }));
-//   };
-
-//   const deleteElement = (id) => {
-//     setTemplate(prev => ({
-//       ...prev,
-//       elements: prev.elements.filter(el => el.id !== id)
-//     }));
-//     setSelectedElement(null);
-//   };
-
-//   const handleMouseDown = (e, element) => {
-//     setSelectedElement(element);
-//     setIsDragging(true);
-//   };
-
-//   const handleMouseMove = (e) => {
-//     if (!isDragging || !selectedElement) return;
-
-//     const canvas = canvasRef.current;
-//     const rect = canvas.getBoundingClientRect();
-//     const scaleX = template.width / rect.width;
-//     const scaleY = template.height / rect.height;
-    
-//     const x = (e.clientX - rect.left) * scaleX;
-//     const y = (e.clientY - rect.top) * scaleY;
-
-//     updateElement(selectedElement.id, { x, y });
-//   };
-
-//   const handleMouseUp = () => {
-//     setIsDragging(false);
-//   };
-
-//   const generateQRCode = (text) => {
-//     // Simple QR code placeholder - in real app, use a QR library
-//     return `data:image/svg+xml;base64,${btoa(`
-//       <svg width="80" height="80" xmlns="http://www.w3.org/2000/svg">
-//         <rect width="80" height="80" fill="white"/>
-//         <text x="40" y="40" text-anchor="middle" font-size="8" fill="black">QR</text>
-//         <text x="40" y="50" text-anchor="middle" font-size="6" fill="black">Code</text>
-//       </svg>
-//     `)}`;
-//   };
-
-//   const replaceVariables = (text) => {
-//     return text
-//       .replace(/\[USER NAME\]/g, formData.userName)
-//       .replace(/\[COURSE NAME\]/g, formData.courseName)
-//       .replace(/\[START DATE\]/g, formData.startDate)
-//       .replace(/\[END DATE\]/g, formData.endDate);
-//   };
-
-//   const generatePDF = async () => {
-//     const canvas = document.createElement('canvas');
-//     const ctx = canvas.getContext('2d');
-    
-//     canvas.width = template.width;
-//     canvas.height = template.height;
-    
-//     // Fill background
-//     ctx.fillStyle = template.background;
-//     ctx.fillRect(0, 0, template.width, template.height);
-
-//     // Draw elements
-//     for (const element of template.elements) {
-//       if (element.type === 'logo' && logoPreview) {
-//         const img = new Image();
-//         img.onload = () => {
-//           ctx.drawImage(img, element.x, element.y, element.width, element.height);
-//         };
-//         img.src = logoPreview;
-//         await new Promise(resolve => { img.onload = resolve; img.src = logoPreview; });
-//       } else if (element.type === 'qr') {
-//         const qrImg = new Image();
-//         qrImg.onload = () => {
-//           ctx.drawImage(qrImg, element.x, element.y, element.size, element.size);
-//         };
-//         qrImg.src = generateQRCode(element.text);
-//         await new Promise(resolve => { qrImg.onload = resolve; qrImg.src = generateQRCode(element.text); });
-//       } else {
-//         // Draw text
-//         ctx.fillStyle = element.color;
-//         ctx.font = `${element.fontSize}px Arial`;
-//         ctx.textAlign = element.align || 'left';
-        
-//         const text = replaceVariables(element.text);
-//         ctx.fillText(text, element.x, element.y);
-//       }
-//     }
-
-//     // Convert to PDF (simplified approach)
-//     const dataURL = canvas.toDataURL('image/png');
-    
-//     // Create download link
-//     const link = document.createElement('a');
-//     link.download = `certificate-${formData.userName.replace(/\s+/g, '-')}.png`;
-//     link.href = dataURL;
-//     link.click();
-//   };
-
-//   return (
-//     <div className="min-h-screen bg-gray-50 p-4">
-//       <div className="max-w-7xl mx-auto">
-//         <h1 className="text-3xl font-bold text-gray-800 mb-8">Certificate Generator</h1>
-        
-//         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-//           {/* Controls Panel */}
-//           <div className="lg:col-span-1 space-y-6">
-//             {/* Form Data */}
-//             <div className="bg-white rounded-lg shadow p-6">
-//               <h2 className="text-xl font-semibold mb-4">Certificate Data</h2>
-              
-//               <div className="space-y-4">
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-2">User Name</label>
-//                   <input
-//                     type="text"
-//                     value={formData.userName}
-//                     onChange={(e) => setFormData(prev => ({ ...prev, userName: e.target.value }))}
-//                     className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                   />
-//                 </div>
-                
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-2">Course Name</label>
-//                   <input
-//                     type="text"
-//                     value={formData.courseName}
-//                     onChange={(e) => setFormData(prev => ({ ...prev, courseName: e.target.value }))}
-//                     className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                   />
-//                 </div>
-                
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-//                   <input
-//                     type="date"
-//                     value={formData.startDate}
-//                     onChange={(e) => setFormData(prev => ({ ...prev, startDate: e.target.value }))}
-//                     className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                   />
-//                 </div>
-                
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-//                   <input
-//                     type="date"
-//                     value={formData.endDate}
-//                     onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
-//                     className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                   />
-//                 </div>
-                
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-2">Logo Upload</label>
-//                   <input
-//                     type="file"
-//                     ref={fileInputRef}
-//                     onChange={handleFileUpload}
-//                     accept="image/*"
-//                     className="hidden"
-//                   />
-//                   <button
-//                     onClick={() => fileInputRef.current.click()}
-//                     className="w-full p-2 border border-gray-300 rounded-md hover:bg-gray-50 flex items-center justify-center gap-2"
-//                   >
-//                     <Upload className="w-4 h-4" />
-//                     Upload Logo
-//                   </button>
-//                   {logoPreview && (
-//                     <img src={logoPreview} alt="Logo preview" className="mt-2 w-16 h-16 object-contain border rounded" />
-//                   )}
-//                 </div>
-                
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-2">QR Code Text</label>
-//                   <input
-//                     type="text"
-//                     value={formData.qrText}
-//                     onChange={(e) => setFormData(prev => ({ ...prev, qrText: e.target.value }))}
-//                     className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                   />
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* Add Elements */}
-//             <div className="bg-white rounded-lg shadow p-6">
-//               <h2 className="text-xl font-semibold mb-4">Add Elements</h2>
-              
-//               <div className="space-y-2">
-//                 <button
-//                   onClick={() => addElement('text')}
-//                   className="w-full p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 flex items-center justify-center gap-2"
-//                 >
-//                   <Plus className="w-4 h-4" />
-//                   Add Text
-//                 </button>
-                
-//                 <button
-//                   onClick={() => addElement('qr')}
-//                   className="w-full p-2 bg-green-500 text-white rounded-md hover:bg-green-600 flex items-center justify-center gap-2"
-//                 >
-//                   <Plus className="w-4 h-4" />
-//                   Add QR Code
-//                 </button>
-//               </div>
-//             </div>
-
-//             {/* Element Properties */}
-//             {selectedElement && (
-//               <div className="bg-white rounded-lg shadow p-6">
-//                 <h2 className="text-xl font-semibold mb-4">Element Properties</h2>
-                
-//                 <div className="space-y-4">
-//                   {selectedElement.type !== 'logo' && selectedElement.type !== 'qr' && (
-//                     <div>
-//                       <label className="block text-sm font-medium text-gray-700 mb-2">Text</label>
-//                       <input
-//                         type="text"
-//                         value={selectedElement.text}
-//                         onChange={(e) => updateElement(selectedElement.id, { text: e.target.value })}
-//                         className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                       />
-//                     </div>
-//                   )}
-                  
-//                   {selectedElement.type !== 'logo' && selectedElement.type !== 'qr' && (
-//                     <div>
-//                       <label className="block text-sm font-medium text-gray-700 mb-2">Font Size</label>
-//                       <input
-//                         type="number"
-//                         value={selectedElement.fontSize}
-//                         onChange={(e) => updateElement(selectedElement.id, { fontSize: parseInt(e.target.value) })}
-//                         className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                       />
-//                     </div>
-//                   )}
-                  
-//                   {selectedElement.type !== 'logo' && selectedElement.type !== 'qr' && (
-//                     <div>
-//                       <label className="block text-sm font-medium text-gray-700 mb-2">Color</label>
-//                       <input
-//                         type="color"
-//                         value={selectedElement.color}
-//                         onChange={(e) => updateElement(selectedElement.id, { color: e.target.value })}
-//                         className="w-full h-10 border border-gray-300 rounded-md"
-//                       />
-//                     </div>
-//                   )}
-                  
-//                   <div className="flex gap-2">
-//                     <div className="flex-1">
-//                       <label className="block text-sm font-medium text-gray-700 mb-2">X Position</label>
-//                       <input
-//                         type="number"
-//                         value={selectedElement.x}
-//                         onChange={(e) => updateElement(selectedElement.id, { x: parseInt(e.target.value) })}
-//                         className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                       />
-//                     </div>
-//                     <div className="flex-1">
-//                       <label className="block text-sm font-medium text-gray-700 mb-2">Y Position</label>
-//                       <input
-//                         type="number"
-//                         value={selectedElement.y}
-//                         onChange={(e) => updateElement(selectedElement.id, { y: parseInt(e.target.value) })}
-//                         className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-//                       />
-//                     </div>
-//                   </div>
-                  
-//                   <button
-//                     onClick={() => deleteElement(selectedElement.id)}
-//                     className="w-full p-2 bg-red-500 text-white rounded-md hover:bg-red-600 flex items-center justify-center gap-2"
-//                   >
-//                     <Trash2 className="w-4 h-4" />
-//                     Delete Element
-//                   </button>
-//                 </div>
-//               </div>
-//             )}
-//           </div>
-
-//           {/* Canvas Area */}
-//           <div className="lg:col-span-3">
-//             <div className="bg-white rounded-lg shadow p-6">
-//               <div className="flex justify-between items-center mb-4">
-//                 <h2 className="text-xl font-semibold">Certificate Preview</h2>
-//                 <button
-//                   onClick={generatePDF}
-//                   className="px-4 py-2 bg-purple-500 text-white rounded-md hover:bg-purple-600 flex items-center gap-2"
-//                 >
-//                   <Download className="w-4 h-4" />
-//                   Download PDF
-//                 </button>
-//               </div>
-              
-//               <div className="relative border-2 border-gray-200 rounded-lg overflow-hidden bg-gray-100">
-//                 <div
-//                   ref={canvasRef}
-//                   className="relative bg-white mx-auto"
-//                   style={{ 
-//                     width: '100%', 
-//                     maxWidth: '800px',
-//                     height: '600px',
-//                     aspectRatio: `${template.width}/${template.height}`
-//                   }}
-//                   onMouseMove={handleMouseMove}
-//                   onMouseUp={handleMouseUp}
-//                   onMouseLeave={handleMouseUp}
-//                 >
-//                   {template.elements.map((element) => (
-//                     <div
-//                       key={element.id}
-//                       className={`absolute cursor-move select-none ${
-//                         selectedElement?.id === element.id ? 'ring-2 ring-blue-500' : ''
-//                       }`}
-//                       style={{
-//                         left: `${(element.x / template.width) * 100}%`,
-//                         top: `${(element.y / template.height) * 100}%`,
-//                         color: element.color,
-//                         fontSize: `${element.fontSize * 0.8}px`,
-//                         textAlign: element.align,
-//                         transform: element.align === 'center' ? 'translateX(-50%)' : 'none'
-//                       }}
-//                       onMouseDown={(e) => handleMouseDown(e, element)}
-//                     >
-//                       {element.type === 'logo' && logoPreview ? (
-//                         <img
-//                           src={logoPreview}
-//                           alt="Logo"
-//                           className="max-w-none"
-//                           style={{
-//                             width: `${element.width * 0.8}px`,
-//                             height: `${element.height * 0.8}px`,
-//                             objectFit: 'contain'
-//                           }}
-//                         />
-//                       ) : element.type === 'qr' ? (
-//                         <div
-//                           className="bg-gray-200 border border-gray-300 flex items-center justify-center text-xs"
-//                           style={{
-//                             width: `${element.size * 0.8}px`,
-//                             height: `${element.size * 0.8}px`
-//                           }}
-//                         >
-//                           QR Code
-//                         </div>
-//                       ) : (
-//                         <span style={{ whiteSpace: 'nowrap' }}>
-//                           {replaceVariables(element.text)}
-//                         </span>
-//                       )}
-//                     </div>
-//                   ))}
-//                 </div>
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default CertificateGenerator;

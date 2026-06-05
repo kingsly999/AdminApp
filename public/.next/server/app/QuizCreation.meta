@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/QuizCreation/layout,_N_T_/QuizCreation/page,_N_T_/QuizCreation"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/QuizCreation/__PAGE__",
+    "/QuizCreation",
+    "/_index",
+    "/_head"
+  ]
+}

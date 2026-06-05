@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/CertificateGeneration/layout,_N_T_/CertificateGeneration/page,_N_T_/CertificateGeneration"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/CertificateGeneration/__PAGE__",
+    "/CertificateGeneration",
+    "/_index",
+    "/_head"
+  ]
+}

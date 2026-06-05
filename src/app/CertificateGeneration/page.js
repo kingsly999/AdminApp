@@ -27,19 +27,22 @@ const CertificateGenerator = () => {
   const [dynamicFields, setDynamicFields] = useState([]);
   const [isTemplateBackgroundLoaded, setIsTemplateBackgroundLoaded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signatureOptions, setSignatureOptions] = useState([]);
+const [isLoadingSignatures, setIsLoadingSignatures] = useState(false);
   
   const fileInputRef = useRef(null);
-  const baseurl = "https://stu.globalknowledgetech.com:1100";
+  const baseurl = "https://project.globalknowledgetech.com:1100";
   const router = useRouter();
 
-  // Role validation useEffect
+ const [adminName, setAdminName] = useState('');
   useEffect(() => {
     const validateRole = () => {
       try {
         const gktRole = localStorage.getItem('GKTRole');
-        
-        if (gktRole && (gktRole === '1' || gktRole === '2')) {
+        const gktAdminName = localStorage.getItem('GKTAdminName');
+        if (gktRole && (gktRole === '1' || gktRole === '4' || gktRole === '2')) {
           setIsValidRole(true);
+        setAdminName(gktAdminName || 'Admin');
         } else {
           router.push("/");
           return;
@@ -93,20 +96,41 @@ const CertificateGenerator = () => {
   };
 
   const convertApiResponseToFields = (apiResponse) => {
-    if (!apiResponse || !apiResponse.fields || !Array.isArray(apiResponse.fields)) {
-      return [];
-    }
+  if (!apiResponse || !apiResponse.fields || !Array.isArray(apiResponse.fields)) {
+    return [];
+  }
 
-    return apiResponse.fields.map((field, index) => ({
-      key: field.name.toLowerCase().replace(/\s+/g, '_').replace(/\*/g, ''), // Remove asterisks for internal key
-      originalName: field.name, // Keep original name for payload (may contain asterisks)
-      label: getDisplayName(field.name), // Display name without asterisks and underscores
-      icon: getFieldIcon(field.name),
-      required: true,
-      type: getFieldType(field.name, field.type),
-      defaultValue: '' // Always set empty string instead of field.value
-    }));
-  };
+  return apiResponse.fields.map((field, index) => ({
+    key: field.name.toLowerCase().replace(/\s+/g, '_').replace(/\*/g, ''),
+    originalName: field.name,
+    label: getDisplayName(field.name),
+    icon: getFieldIcon(field.name),
+    required: field.name.includes('sign_1') || !field.name.includes('sign_2'), // sign_1 is mandatory, sign_2 is not
+    type: getFieldType(field.name, field.type),
+    fieldType: field.type, // Keep original type for dropdown detection
+    options: field.options || [], // For logo_pos and qr_pos
+    defaultValue: field.value || ''
+  }));
+};
+
+
+const fetchSignatures = async () => {
+  setIsLoadingSignatures(true);
+  try {
+    const response = await fetch(`${baseurl}/utilities/getValues/SIGN`);
+    const data = await response.json();
+    if (data.message && data.data) {
+      setSignatureOptions(data.data);
+    } else {
+      setSignatureOptions([]);
+    }
+  } catch (error) {
+    console.error('Error fetching signatures:', error);
+    setSignatureOptions([]);
+  } finally {
+    setIsLoadingSignatures(false);
+  }
+};
 
   const fetchAvailableTemplates = async () => {
     setIsLoadingTemplates(true);
@@ -159,36 +183,43 @@ const CertificateGenerator = () => {
     }
   };
 
-  const fetchCourseFormat = async (templateValueDesc) => {
-    setIsLoadingCourseFormat(true);
-    try {
-      const response = await fetch(`${baseurl}/certificate/cert-format/${templateValueDesc}`);
-      if (response.ok) {
-        const data = await response.json();
-        setCourseFormatData(data);
 
-        // Convert API response to dynamic fields
-        const fields = convertApiResponseToFields(data);
-        setDynamicFields(fields);
+const fetchCourseFormat = async (templateValueDesc) => {
+  setIsLoadingCourseFormat(true);
+  try {
+    const response = await fetch(`${baseurl}/certificate/cert-format/${templateValueDesc}`);
+    if (response.ok) {
+      const data = await response.json();
+      setCourseFormatData(data);
 
-        // Don't initialize template fields with default values - keep them empty
-        setTemplateFields({});
-
-        console.log('Course format data:', data);
-        console.log('Dynamic fields:', fields);
-      } else {
-        console.error('Error fetching course format:', response.statusText);
-        setCourseFormatData(null);
-        setDynamicFields([]);
+      // Check if we need to fetch signatures
+      const hasSignFields = data.fields?.some(field => 
+        field.type === 'sigsn dropdown' || field.type === 'sign dropdown'
+      );
+      
+      if (hasSignFields) {
+        await fetchSignatures();
       }
-    } catch (error) {
-      console.error('Error fetching course format:', error);
+
+      const fields = convertApiResponseToFields(data);
+      setDynamicFields(fields);
+      setTemplateFields({});
+
+      console.log('Course format data:', data);
+      console.log('Dynamic fields:', fields);
+    } else {
+      console.error('Error fetching course format:', response.statusText);
       setCourseFormatData(null);
       setDynamicFields([]);
-    } finally {
-      setIsLoadingCourseFormat(false);
     }
-  };
+  } catch (error) {
+    console.error('Error fetching course format:', error);
+    setCourseFormatData(null);
+    setDynamicFields([]);
+  } finally {
+    setIsLoadingCourseFormat(false);
+  }
+};
 
   const handleTemplateChange = (templateValueDesc) => {
     setSelectedTemplate(templateValueDesc);
@@ -222,12 +253,21 @@ const CertificateGenerator = () => {
     }
   };
 
-  const handleFieldChange = (fieldKey, value) => {
-    setTemplateFields(prev => ({
+ const handleFieldChange = (fieldKey, value) => {
+  setTemplateFields(prev => {
+    const newFields = {
       ...prev,
       [fieldKey]: value
-    }));
-  };
+    };
+    
+    // If sign_1 is changed, clear sign_2 if it has the same value
+    if (fieldKey === 'sign_1' && prev.sign_2 === value) {
+      newFields.sign_2 = '';
+    }
+    
+    return newFields;
+  });
+};
 
   const isFormValid = () => {
     if (!selectedTemplate || !uploadedFile) return false;
@@ -239,20 +279,15 @@ const CertificateGenerator = () => {
   // Updated handleSubmit function with download integration
   const handleSubmit = async () => {
     if (!isFormValid()) return;
-
     if (confirm('Are you sure you want to generate certificates for all users?')) {
       setIsGenerating(true);
-
       try {
         // Create FormData to send file as binary along with other fields
         const formData = new FormData();
-
         // Add the file
         formData.append('userNameFile', uploadedFile);
-
         // Add template selection
         formData.append('cert_design', selectedTemplate);
-
         // Add all template fields using original field names (with asterisks)
         Object.entries(templateFields).forEach(([key, value]) => {
           // Find the original field name with asterisks
@@ -260,16 +295,13 @@ const CertificateGenerator = () => {
           const payloadKey = field ? field.originalName : key;
           formData.append(payloadKey, value);
         });
-
         // Make API call to submit data
         const response = await fetch(`${baseurl}/certificateDetails/submitData`, {
           method: 'POST',
           body: formData,
         });
-
         if (response.ok) {
           const result = await response.json();
-          
           // Call download certificate function after successful submission
           if (result.templateId) {
             await downloadCertificate(result.templateId);
@@ -277,36 +309,13 @@ const CertificateGenerator = () => {
             // If templateId is not in result, use selectedTemplate as fallback
             await downloadCertificate(selectedTemplate);
           }
-
-          // Show success toast
-          setShowToast(true);
-
-          // Reset form
-          setSelectedTemplate('');
-          setUploadedFile(null);
-          setUserData([]);
-          setTemplateFields({});
-          setCourseFormatData(null);
-          setDynamicFields([]);
- setIsTemplateBackgroundLoaded(false);
-          if (templateBackground) {
-            URL.revokeObjectURL(templateBackground);
-            setTemplateBackground('');
-          }
-
-          if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-          }
-
-          // Hide toast after 3 seconds
-          setTimeout(() => setShowToast(false), 3000);
-
+        
+         
         } else {
           const errorData = await response.json();
           console.error('Error response:', errorData);
           alert('Error generating certificates. Please try again.');
         }
-
       } catch (error) {
         console.error('Error submitting data:', error);
         alert('Error generating certificates. Please check your connection and try again.');
@@ -316,22 +325,17 @@ const CertificateGenerator = () => {
     }
   };
 
-
-
 const downloadCertificate = async (templateId) => {
   setIsSubmitting(true);
   try {
     const response = await fetch(`${baseurl}/certificate/gen/${templateId}`, {
       method: 'GET',
-    });
-           
+    });           
     if (response.status === 200) {
       setIsSubmitting(false);
-      
       // Get the blob from response
       const zipBlob = await response.blob();
       const zipUrl = URL.createObjectURL(zipBlob);
-      
       // Create download link for ZIP file
       const link = document.createElement("a");
       link.href = zipUrl;
@@ -339,9 +343,27 @@ const downloadCertificate = async (templateId) => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
       // Clean up the object URL
       URL.revokeObjectURL(zipUrl);
+      // ADD THESE LINES HERE - Show success toast and reset form
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 3000);
+      
+      // Reset form
+      setSelectedTemplate('');
+      setUploadedFile(null);
+      setUserData([]);
+      setTemplateFields({});
+      setCourseFormatData(null);
+      setDynamicFields([]);
+      setIsTemplateBackgroundLoaded(false);
+      if (templateBackground) {
+        URL.revokeObjectURL(templateBackground);
+        setTemplateBackground('');
+      }
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     } else {
       setIsSubmitting(false);
       alert("Failed to download the certificate.");
@@ -357,16 +379,13 @@ const downloadCertificate = async (templateId) => {
     const sampleData = [
       { name: "Username1", email: "usernmae1@example.com" },
     ];
-
     const ws = XLSX.utils.json_to_sheet(sampleData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Users");
-
     const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const blob = new Blob([wbout], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-
     saveAs(blob, 'sampleuser.xlsx');
   };
 
@@ -410,7 +429,6 @@ const downloadCertificate = async (templateId) => {
     const requiredFields = dynamicFields.filter(field => field.required);
     const completedRequired = requiredFields.filter(field => templateFields[field.key]?.trim()).length;
     const totalRequired = requiredFields.length;
-
     return {
       templateSelected: isTemplateBackgroundLoaded,
       fileUploaded: !!uploadedFile,
@@ -439,17 +457,29 @@ const downloadCertificate = async (templateId) => {
     );
   }
 
-  // Don't render the main component if role is invalid
-  if (!isValidRole) {
-    return null;
+ if (!isValidRole) {
+    return (
+      <div className="min-h-screen bg-red-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-600 text-6xl mb-4">⚠️</div>
+          <h2 className="text-2xl font-bold text-red-800 mb-2">
+            Access Denied
+          </h2>
+          <p className="text-red-600">
+            You don&apos;t have permission to access this page
+          </p>
+        </div>
+      </div>
+    );
+  }
+   const handleImageClick = ()=>{
+    router.push("/Home");
   }
 
   const status = getCompletionStatus();
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 relative overflow-hidden">
       <Toast show={showToast} message="Certificates generated successfully!" />
-
       {/* Header */}
       <header className="relative bg-white/90 backdrop-blur-md shadow-lg border-b border-white/20 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -457,11 +487,22 @@ const downloadCertificate = async (templateId) => {
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-3">
                 <div>
-                   <Image src={gkt} className='w-24' alt='Global Knowledge Technologies' />
+                   <Image src={gkt} className='w-24 cursor-pointer' alt='Global Knowledge Technologies' onClick={handleImageClick}/>
                 </div>
               </div>
             </div>
-           <button 
+          <div className="flex space-x-3">
+                 <div className="flex items-center space-x-2">
+      <div className="w-6 h-6 bg-gradient-to-r from-[#0056D2] to-[#0042A3] rounded-full flex items-center justify-center">
+        <span className="text-white text-xs font-medium">
+          {adminName.charAt(0).toUpperCase()}
+        </span>
+      </div>
+      <span className="text-gray-700 font-medium text-sm">
+        Welcome, {adminName}
+      </span>
+    </div>
+            <button
               className='group relative flex items-center space-x-2 bg-gradient-to-r from-[#0056D2] to-[#0042A3] hover:from-[#0042A3] hover:to-[#003285] text-white px-2 py-2 rounded-lg font-medium text-sm transition-all duration-300 transform hover:scale-105 hover:shadow-lg active:scale-95 cursor-pointer border border-transparent hover:border-white/20 backdrop-blur-sm'
               onClick={handlelogout}
             >
@@ -469,14 +510,13 @@ const downloadCertificate = async (templateId) => {
                 Logout
                 <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-white/50 transition-all duration-300 group-hover:w-full"></span>
               </span>
-              
               {/* Subtle glow effect */}
               <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#0056D2] to-[#0042A3] opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-lg"></div>
             </button>
+            </div>
           </div>
         </div>
       </header>
-
       {/* Main Content */}
       <main className="relative flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
@@ -489,7 +529,6 @@ const downloadCertificate = async (templateId) => {
                   <h2 className="text-lg font-semibold text-white">Configuration</h2>
                 </div>
               </div>
-
               <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
                 {/* Template Selection */}
                 <div className="group">
@@ -523,7 +562,6 @@ const downloadCertificate = async (templateId) => {
                     </div>
                   )}
                 </div>
-
                 {/* File Upload */}
                 <div className="group">
                   <label className="block text-sm font-semibold text-gray-800 mb-3">
@@ -557,7 +595,6 @@ const downloadCertificate = async (templateId) => {
                         </div>
                       </div>
                     </div>
-
                     {/* Sample Download Button */}
                     <div className="mt-3 flex justify-center">
                       <button
@@ -569,7 +606,6 @@ const downloadCertificate = async (templateId) => {
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-
                     {/* File Selected Indicator */}
                     {uploadedFile && (
                       <div className="mt-3 flex items-center space-x-3 text-sm text-green-700 bg-green-50 p-3 rounded-xl border border-green-200">
@@ -581,7 +617,6 @@ const downloadCertificate = async (templateId) => {
                     )}
                   </div>
                 </div>
-
                 {/* Dynamic Template Fields */}
                 {selectedTemplate && isLoadingCourseFormat && (
                   <div className="flex items-center justify-center py-8 bg-gray-50 rounded-xl">
@@ -589,42 +624,89 @@ const downloadCertificate = async (templateId) => {
                     <span className="ml-3 text-sm text-gray-600">Loading certificate fields...</span>
                   </div>
                 )}
-
                 {selectedTemplate && dynamicFields.length > 0 && (
                   <div className="space-y-4">
                     <div className="flex items-center space-x-2 pb-3 border-b border-gray-200">
                       <Sparkles className="w-4 h-4 text-blue-600" />
                       <h3 className="text-sm font-semibold text-gray-800">Certificate Details</h3>
                     </div>
-
-                    {dynamicFields.map((field) => {
-                      const IconComponent = field.icon;
-                      const isCompleted = templateFields[field.key]?.trim();
-                      return (
-                        <div key={field.key} className="group">
-                          <label className="flex items-center justify-between text-sm font-medium text-gray-700 mb-2">
-                            <div className="flex items-center space-x-2">
-                              <IconComponent className="w-4 h-4 text-blue-600" />
-                              <span>{field.label}</span>
-                              {field.required && <span className="text-red-500">*</span>}
-                            </div>
-                            {isCompleted && (
-                              <CheckCircle className="w-4 h-4 text-green-500 animate-pulse" />
-                            )}
-                          </label>
-                          <input
-                            type={field.type}
-                            value={templateFields[field.key] || ''}
-                            onChange={(e) => handleFieldChange(field.key, e.target.value)}
-                            className={`w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800 transition-all duration-200 hover:border-gray-300 bg-white ${field.type === 'date' ? 'cursor-pointer' : ''}`}
-                            placeholder={field.defaultValue || `Enter ${field.label.toLowerCase()}`}
-                          />
-                        </div>
-                      );
-                    })}
+                  {dynamicFields.map((field) => {
+  const IconComponent = field.icon;
+  const isCompleted = templateFields[field.key]?.trim();
+  
+  // Check if it's a dropdown field
+  const isDropdown = field.fieldType === 'dropdown' || 
+                    field.fieldType === 'select' ||
+                    field.fieldType === 'sigsn dropdown' ||
+                    field.fieldType === 'sign dropdown';
+  
+  // Get available options for sign_2 (exclude selected sign_1)
+  const getAvailableSignOptions = () => {
+    if (field.key === 'sign_2') {
+      const selectedSign1 = templateFields['sign_1'];
+      return signatureOptions.filter(option => option.value_dsc !== selectedSign1);
+    }
+    return signatureOptions;
+  };
+  
+  return (
+    <div key={field.key} className="group">
+      <label className="flex items-center justify-between text-sm font-medium text-gray-700 mb-2">
+        <div className="flex items-center space-x-2">
+          <IconComponent className="w-4 h-4 text-blue-600" />
+          <span>{field.label}</span>
+          {field.required && <span className="text-red-500">*</span>}
+        </div>
+        {isCompleted && (
+          <CheckCircle className="w-4 h-4 text-green-500 animate-pulse" />
+        )}
+      </label>
+      
+      {isDropdown ? (
+        <div className="relative">
+          <select
+            value={templateFields[field.key] || ''}
+            onChange={(e) => handleFieldChange(field.key, e.target.value)}
+            className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800 bg-white transition-all duration-200 hover:border-gray-300 appearance-none cursor-pointer"
+          >
+            <option value="">Choose {field.label.toLowerCase()}...</option>
+            {/* For logo_pos and qr_pos - use field.options */}
+            {(field.key === 'logo_pos' || field.key === 'qr_pos') && 
+              field.options.map((option, index) => (
+                <option key={index} value={option}>
+                  {option.charAt(0).toUpperCase() + option.slice(1)}
+                </option>
+              ))
+            }
+            {/* For sign dropdowns - use signature options */}
+            {(field.key === 'sign_1' || field.key === 'sign_2') && 
+              (isLoadingSignatures ? (
+                <option disabled>Loading signatures...</option>
+              ) : (
+                getAvailableSignOptions().map((option) => (
+                  <option key={option.value_dsc} value={option.value_dsc}>
+                    {option.value}
+                  </option>
+                ))
+              ))
+            }
+          </select>
+          <ChevronRight className="absolute right-3 top-1/2 transform -translate-y-1/2 rotate-90 w-4 h-4 text-gray-400 pointer-events-none" />
+        </div>
+      ) : (
+        <input
+          type={field.type}
+          value={templateFields[field.key] || ''}
+          onChange={(e) => handleFieldChange(field.key, e.target.value)}
+          className={`w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800 transition-all duration-200 hover:border-gray-300 bg-white ${field.type === 'date' ? 'cursor-pointer' : ''}`}
+          placeholder={field.defaultValue || `Enter ${field.label.toLowerCase()}`}
+        />
+      )}
+    </div>
+  );
+})}
                   </div>
                 )}
-
                 {/* No fields message */}
                 {selectedTemplate && dynamicFields.length === 0 && !isLoadingCourseFormat && (
                   <div className="text-center py-12 bg-gray-50 rounded-xl">
@@ -636,7 +718,6 @@ const downloadCertificate = async (templateId) => {
               </div>
             </div>
           </div>
-
           {/* Right Panel - Preview and Status */}
           <div className="xl:col-span-2">
             <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 overflow-hidden h-full">
@@ -653,7 +734,6 @@ const downloadCertificate = async (templateId) => {
                   )}
                 </div>
               </div>
-
               <div className="flex-1 flex flex-col lg:flex-row max-h-[65vh] overflow-auto">
                 {/* Template Preview */}
                 <div className="flex-1 lg:flex-none lg:w-3/5 min-h-64 lg:min-h-0">
@@ -669,9 +749,11 @@ const downloadCertificate = async (templateId) => {
                         </div>
                       ) : templateBackground ? (
                         <div className="max-w-full max-h-full p-4 transition-all duration-300">
-                          <img
+                          <Image
                             src={templateBackground}
                             alt="Template Background"
+                            width={600}
+                            height={400}
                             className="max-w-full max-h-full object-contain rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300"
                           />
                         </div>
@@ -695,7 +777,6 @@ const downloadCertificate = async (templateId) => {
                     </div>
                   </div>
                 </div>
-
                 {/* Status Panel */}
                 <div className="border-t lg:border-t-0 lg:border-l border-gray-200 lg:w-2/5 bg-gradient-to-br from-gray-50 to-white">
                   <div className="p-6 h-full flex flex-col">
@@ -705,7 +786,6 @@ const downloadCertificate = async (templateId) => {
                       </div>
                       <h4 className="text-lg font-semibold text-gray-800">Progress</h4>
                     </div>
-
                     <div className="space-y-2 flex-1">
                       {/* Template Status */}
                      <div className="flex items-center space-x-4 p-4 bg-white rounded-xl shadow-sm border border-gray-100">
@@ -722,8 +802,6 @@ const downloadCertificate = async (templateId) => {
     </div>
   </div>
 </div>
-
-
                       {/* File Status */}
                       <div className="flex items-center space-x-4 p-4 bg-white rounded-xl shadow-sm border border-gray-100">
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center ${status.fileUploaded ? 'bg-green-100' : 'bg-gray-100'
@@ -741,7 +819,6 @@ const downloadCertificate = async (templateId) => {
                           </div>
                         </div>
                       </div>
-
                       {/* Fields Status */}
                       <div className="flex items-center space-x-4 p-4 bg-white rounded-xl shadow-sm border border-gray-100">
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center ${status.fieldsCompleted === status.totalFields && status.totalFields > 0 ? 'bg-green-100' : 'bg-gray-100'
@@ -762,10 +839,7 @@ const downloadCertificate = async (templateId) => {
                           </div>
                         </div>
                       </div>
-
-
                     </div>
-
                     {/* Generate Button */}
                     <div className="mt-4">
                       <button
@@ -789,8 +863,6 @@ const downloadCertificate = async (templateId) => {
                           </div>
                         )}
                       </button>
-
-
                     </div>
                   </div>
                 </div>

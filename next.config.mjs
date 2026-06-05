@@ -5,7 +5,7 @@ const nextConfig = {
   async redirects() {
     return [
       {
-        source: '/((?!api|_next|favicon.ico|CertificateGeneration|aiworkshop|$).*)',
+        source: '/((?!api|_next|favicon.ico|CertificateGeneration|aiworkshop|Home|FeedbackForm|CertificateVerification|QuizCreation|feedback|$).*)',
         destination: '/',
         permanent: false,
       },
